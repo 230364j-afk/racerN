@@ -6,6 +6,7 @@
     <title>APEX KART — Online Racing</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
@@ -1515,66 +1516,93 @@
             return carGroup;
         }
 
-        // Load the supplied high-detail supercar as a GLB model.
-        // The GLB contains the OBJ geometry, material definitions and image textures.
-        function loadCarModel() {
+        // Load the high-detail supercar from a compressed ZIP asset.
+        // The model is stored in car.zip so the repository only needs index.html and car.zip.
+        async function loadCarModel() {
             if (carModelLoadStarted) return;
             carModelLoadStarted = true;
 
-            const loader = new THREE.GLTFLoader();
-            loader.load(
-                './car/2.glb',
-                (gltf) => {
-                    const model = gltf.scene;
-                    model.updateMatrixWorld(true);
-
-                    // Normalize the source model: center it horizontally, place its tires on y=0,
-                    // and scale its overall length to fit the existing racing physics.
-                    const bounds = new THREE.Box3().setFromObject(model);
-                    const size = bounds.getSize(new THREE.Vector3());
-                    const center = bounds.getCenter(new THREE.Vector3());
-                    const horizontalLength = Math.max(size.x, size.z);
-                    const scale = 26 / Math.max(horizontalLength, 1);
-
-                    model.scale.setScalar(scale);
-                    model.position.set(
-                        -center.x * scale,
-                        -bounds.min.y * scale,
-                        -center.z * scale
-                    );
-                    model.traverse((child) => {
-                        if (!child.isMesh) return;
-                        child.castShadow = true;
-                        child.receiveShadow = true;
-                        child.frustumCulled = true;
-                    });
-
-                    carModelTemplate = model;
-
-                    // Replace any temporary kart meshes already created for players.
-                    Object.keys(playerMeshes).forEach((id) => {
-                        const player = gameState.players[id];
-                        if (player && playerMeshes[id] && playerMeshes[id].mesh) {
-                            installCarModel(playerMeshes[id].mesh, player.color || 0x3b82f6);
-                        }
-                    });
-
-                    console.info('[APEX KART] High-detail car model loaded.', {
-                        source: './car/2.glb',
-                        dimensions: size.toArray().map(v => Number(v.toFixed(1))),
-                        scale: Number(scale.toFixed(5))
-                    });
-                },
-                (event) => {
-                    if (event.total) {
-                        const percent = Math.round((event.loaded / event.total) * 100);
-                        console.info('[APEX KART] Car model loading: ' + percent + '%');
-                    }
-                },
-                (error) => {
-                    console.error('[APEX KART] Could not load ./car/2.glb. Keep car/2.glb next to index.html.', error);
+            try {
+                if (!window.JSZip) {
+                    throw new Error('JSZip failed to load. Check the JSZip CDN connection.');
                 }
-            );
+
+                console.info('[APEX KART] Downloading compressed car model...');
+                const response = await fetch('./car.zip', { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error('car.zip request failed: HTTP ' + response.status);
+                }
+
+                const zipBuffer = await response.arrayBuffer();
+                const zip = await JSZip.loadAsync(zipBuffer);
+                // Accept either a root-level model or a model inside a car/ folder.
+                // .glb is the correct common extension; .gbl is also checked for a filename typo.
+                const modelFile =
+                    zip.file('car/2.glb') || zip.file('2.glb') ||
+                    zip.file('car/2.gbl') || zip.file('2.gbl') ||
+                    Object.values(zip.files).find((entry) =>
+                        !entry.dir && /(^|\/)2\.(glb|gbl)$/i.test(entry.name)
+                    );
+                if (!modelFile) {
+                    const candidates = Object.keys(zip.files).filter((name) => !zip.files[name].dir);
+                    throw new Error('2.glb was not found inside car.zip. ZIP files: ' + candidates.slice(0, 20).join(', '));
+                }
+
+                const modelBuffer = await modelFile.async('arraybuffer');
+                const loader = new THREE.GLTFLoader();
+                loader.parse(
+                    modelBuffer,
+                    '',
+                    (gltf) => {
+                        const model = gltf.scene;
+                        model.updateMatrixWorld(true);
+
+                        // Normalize the source model: center it horizontally, place its tires on y=0,
+                        // and scale its overall length to fit the existing racing physics.
+                        const bounds = new THREE.Box3().setFromObject(model);
+                        const size = bounds.getSize(new THREE.Vector3());
+                        const center = bounds.getCenter(new THREE.Vector3());
+                        const horizontalLength = Math.max(size.x, size.z);
+                        const scale = 26 / Math.max(horizontalLength, 1);
+
+                        model.scale.setScalar(scale);
+                        model.position.set(
+                            -center.x * scale,
+                            -bounds.min.y * scale,
+                            -center.z * scale
+                        );
+                        model.traverse((child) => {
+                            if (!child.isMesh) return;
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                            child.frustumCulled = true;
+                        });
+
+                        carModelTemplate = model;
+
+                        // Replace any temporary kart meshes already created for players.
+                        Object.keys(playerMeshes).forEach((id) => {
+                            const player = gameState.players[id];
+                            if (player && playerMeshes[id] && playerMeshes[id].mesh) {
+                                installCarModel(playerMeshes[id].mesh, player.color || 0x3b82f6);
+                            }
+                        });
+
+                        console.info('[APEX KART] High-detail car model loaded from car.zip.', {
+                            source: './car.zip',
+                            modelEntry: modelFile.name,
+                            dimensions: size.toArray().map(v => Number(v.toFixed(1))),
+                            scale: Number(scale.toFixed(5))
+                        });
+                    },
+                    (error) => {
+                        console.error('[APEX KART] Could not parse the GLB model inside car.zip. Check that the file is a valid GLB binary.', error);
+                    }
+                );
+            } catch (error) {
+                console.error('[APEX KART] Could not load ./car.zip.', error);
+                console.warn('[APEX KART] Keep car.zip in the same repository folder as index.html.');
+            }
         }
 
         function installCarModel(carGroup, playerColor) {
