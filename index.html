@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D P2P Web Racing</title>
+    <title>APEX KART — Online Racing</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
         
         body {
             margin: 0;
             padding: 0;
             overflow: hidden;
             background-color: #0f172a;
-            font-family: 'Press Start 2P', cursive;
+            font-family: 'Inter', sans-serif;
             touch-action: none;
             color: white;
         }
@@ -64,7 +65,7 @@
             margin: 10px;
             cursor: pointer;
             border-radius: 8px;
-            font-family: 'Press Start 2P', cursive;
+            font-family: 'Barlow Condensed', sans-serif;
             font-size: 0.9rem;
             transition: all 0.1s;
             text-transform: uppercase;
@@ -79,7 +80,7 @@
             border: 2px solid #3b82f6;
             color: white;
             padding: 10px;
-            font-family: 'Press Start 2P', cursive;
+            font-family: 'Barlow Condensed', sans-serif;
             font-size: 0.8rem;
             border-radius: 4px;
             margin-bottom: 15px;
@@ -160,6 +161,184 @@
             z-index: 15;
             transition: opacity 0.5s ease-out;
         }
+
+
+        /* ============================================================
+           APEX KART — premium racing UI skin
+           ============================================================ */
+        :root {
+            --apex-bg: #070b13;
+            --apex-panel: rgba(10, 17, 29, .82);
+            --apex-line: rgba(148, 163, 184, .20);
+            --apex-cyan: #36e0d0;
+            --apex-blue: #4c8dff;
+            --apex-orange: #ff9b45;
+            --apex-muted: #91a0b5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            color: #f8fafc;
+            background: var(--apex-bg);
+            font-family: 'Inter', sans-serif;
+            letter-spacing: -.02em;
+            -webkit-font-smoothing: antialiased;
+        }
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 2; pointer-events: none;
+            background: radial-gradient(ellipse at 50% 8%, rgba(50,120,190,.16), transparent 48%),
+                        linear-gradient(180deg, rgba(3,8,17,.06), rgba(3,8,17,.32));
+        }
+        #gameCanvas { z-index: 1; filter: saturate(1.08) contrast(1.025); }
+        .ui-layer { z-index: 10; padding: 24px; }
+        .panel {
+            position: relative;
+            width: min(460px, 94vw);
+            max-width: 94vw;
+            padding: clamp(24px, 4vw, 38px);
+            overflow: hidden;
+            text-align: left;
+            border: 1px solid rgba(148, 180, 220, .24);
+            border-radius: 24px;
+            background: linear-gradient(145deg, rgba(19,31,49,.94), rgba(7,13,24,.92));
+            box-shadow: 0 28px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(5,10,20,.35);
+            backdrop-filter: blur(22px) saturate(145%);
+        }
+        .panel::before {
+            content: ''; position: absolute; top: 0; left: 9%; right: 9%; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(54,224,208,.75), rgba(76,141,255,.65), transparent);
+        }
+        .panel h1, .panel h2 {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 900; letter-spacing: .055em; line-height: .95;
+            text-transform: uppercase;
+        }
+        #connectionUI .panel h1 {
+            font-size: clamp(3.2rem, 9vw, 5rem) !important;
+            color: #f8fafc !important;
+            letter-spacing: .075em;
+            text-shadow: 0 5px 24px rgba(54,224,208,.22), 2px 3px 0 rgba(0,0,0,.35) !important;
+            margin-bottom: 8px;
+        }
+        #connectionUI .panel > p:first-of-type {
+            color: var(--apex-cyan) !important;
+            font-size: 10px !important; font-weight: 800; letter-spacing: .34em;
+            margin: 0 0 28px !important;
+        }
+        .btn {
+            min-height: 48px;
+            margin: 0;
+            padding: 13px 20px;
+            border: 1px solid rgba(116,165,255,.55);
+            border-radius: 12px;
+            color: #f8fbff;
+            background: linear-gradient(135deg, #397be8, #2455b8);
+            box-shadow: 0 8px 20px rgba(31,94,204,.22), inset 0 1px 0 rgba(255,255,255,.22);
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+        }
+        .btn:hover { background: linear-gradient(135deg, #4b91ff, #2b63ce); transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 12px 26px rgba(31,94,204,.32); }
+        .btn:active { transform: translateY(1px) scale(.99); }
+        #btnHost {
+            background: linear-gradient(135deg, #ffb45f, #e87927) !important;
+            border-color: rgba(255,207,151,.7) !important;
+            color: #1b120b;
+            box-shadow: 0 8px 24px rgba(234,125,42,.2), inset 0 1px 0 rgba(255,255,255,.35);
+        }
+        #btnHost:hover { background: linear-gradient(135deg, #ffc47e, #f28a39) !important; }
+        #btnJoin { background: linear-gradient(135deg, #287c91, #15576d); border-color: rgba(93,220,221,.48); }
+        .input-field {
+            min-height: 50px;
+            margin: 0;
+            padding: 14px 16px;
+            border: 1px solid rgba(132,160,196,.3);
+            border-radius: 12px;
+            background: rgba(2,8,18,.58);
+            color: #f8fafc;
+            text-align: left;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: .02em;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+        }
+        .input-field::placeholder { color: #718096; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+        .input-field:focus { border-color: var(--apex-cyan); background: rgba(4,15,27,.88); box-shadow: 0 0 0 3px rgba(54,224,208,.12); }
+        #connectionUI .panel .flex.flex-col { gap: 12px; }
+        #connectionUI .panel .border-t { border-color: rgba(148,163,184,.18); }
+        #connectionUI .panel .border-t span { background: #0d1727 !important; color: #8293aa !important; font-family: 'Inter',sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .2em; }
+        #connectionStatus { min-height: 18px; color: #f8bd70 !important; font-family: 'Inter',sans-serif; font-size: 11px !important; font-weight: 600; line-height: 1.5; }
+        #lobbyUI .panel, #leaderboardUI .panel { width: min(560px, 94vw); }
+        #lobbyUI h2, #leaderboardUI h1 { font-size: 30px !important; color: #f8fafc !important; letter-spacing: .08em; }
+        #displayRoomId { display: inline-block; margin-left: 7px; padding: 8px 12px !important; border: 1px solid rgba(54,224,208,.35); border-radius: 8px; color: var(--apex-cyan) !important; background: rgba(54,224,208,.08) !important; font-family: 'Inter',sans-serif; font-size: 13px; letter-spacing: .15em; }
+        #playerList, #leaderboardList > div {
+            border: 1px solid rgba(148,163,184,.18) !important;
+            border-radius: 13px !important;
+            background: rgba(3,9,19,.52) !important;
+            font-family: 'Inter',sans-serif;
+            font-size: 13px !important;
+        }
+        #trackSelection > p { font-family: 'Inter',sans-serif; font-weight: 800; letter-spacing: .08em; }
+        .track-btn { width: 48px; height: 48px; min-height: 48px; border-radius: 12px; background: rgba(54,224,208,.12); border: 1px solid rgba(54,224,208,.38); color: #a9fff3; font-family: 'Barlow Condensed',sans-serif; font-size: 20px; }
+        .track-btn.selected { background: linear-gradient(135deg,#ff805b,#d94c47); border-color: #ff9b83; box-shadow: 0 0 22px rgba(239,68,68,.32); }
+        #trackWaitingText, #nextRaceWaitText { font-family: 'Inter',sans-serif; font-size: 12px !important; }
+        #startBtn, #nextRaceBtn { background: linear-gradient(135deg,#17b99d,#087e78) !important; border-color: rgba(105,255,220,.5) !important; }
+        #hudUI { justify-content: flex-start; padding: 0; }
+        #hudUI > .w-full { padding: 22px 26px !important; align-items: flex-start; }
+        #hudUI > .w-full > div {
+            min-width: 150px;
+            border: 1px solid rgba(159,191,228,.26) !important;
+            border-radius: 16px !important;
+            background: linear-gradient(145deg, rgba(7,16,29,.88), rgba(9,20,36,.68)) !important;
+            box-shadow: 0 12px 35px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.07) !important;
+            backdrop-filter: blur(16px);
+        }
+        #lapDisplay { color: var(--apex-cyan) !important; font-family: 'Barlow Condensed',sans-serif; font-size: 28px; font-weight: 900; letter-spacing: .05em; }
+        #timeDisplay { font-family: 'Barlow Condensed',sans-serif; font-size: 24px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+        #posDisplay, #totalPlayersDisplay { color: #dce9f8; font-weight: 800; }
+        #hudUI .text-\[10px\], #hudUI .text-\[8px\] { font-family: 'Inter',sans-serif; font-weight: 800; letter-spacing: .16em; }
+        #itemBox { border-radius: 12px !important; border-color: rgba(181,155,255,.45) !important; background: rgba(5,8,20,.78) !important; box-shadow: inset 0 0 20px rgba(151,105,255,.12); }
+        #countdown { font-family: 'Barlow Condensed',sans-serif; font-size: clamp(6rem,18vw,12rem) !important; font-weight: 900; color: #fff !important; text-shadow: 0 8px 40px rgba(0,0,0,.65), 0 0 35px rgba(54,224,208,.5); }
+        #wrongWayUI { top: 26% !important; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; font-family: 'Inter',sans-serif; font-size: 12px !important; font-weight: 900; letter-spacing: .12em; }
+        #spectatorUI { border: 1px solid rgba(255,203,91,.5) !important; border-radius: 14px !important; background: rgba(8,15,27,.86) !important; backdrop-filter: blur(16px); font-family: 'Inter',sans-serif; }
+        #leaderboardUI .panel h1 { color: #ffd27a !important; }
+        #leaderboardList > div { padding: 14px !important; }
+        #mobileControls { bottom: max(18px, env(safe-area-inset-bottom)); padding: 0 22px; }
+        .d-pad, .action-btn {
+            width: 64px; height: 64px; border-radius: 20px;
+            border: 1px solid rgba(224,239,255,.25);
+            background: rgba(8,18,32,.58);
+            color: #e9f4ff; font-family: 'Inter',sans-serif; font-weight: 900;
+            box-shadow: 0 8px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12);
+            backdrop-filter: blur(14px);
+        }
+        .action-btn { background: rgba(231,91,73,.36); border-color: rgba(255,135,111,.55); }
+        .d-pad:active, .action-btn:active { transform: scale(.94); background: rgba(54,224,208,.28); }
+        #flashOverlay { mix-blend-mode: screen; }
+        .hidden { display: none !important; }
+        @media (max-width: 768px) {
+            .ui-layer { padding: 14px; }
+            .panel { border-radius: 20px; padding: 24px 20px; }
+            #connectionUI .panel h1 { font-size: 3.4rem !important; }
+            #hudUI > .w-full { padding: 14px !important; }
+            #hudUI > .w-full > div { min-width: 112px; padding: 10px !important; }
+            #lapDisplay { font-size: 23px; }
+            #timeDisplay { font-size: 20px !important; }
+            .d-pad, .action-btn { width: 56px; height: 56px; border-radius: 18px; }
+            .control-group { gap: 7px; }
+        }
+        @media (max-height: 620px) and (min-width: 769px) {
+            .panel { padding: 18px 24px; }
+            #connectionUI .panel h1 { font-size: 3.2rem !important; }
+            #connectionUI .panel > p:first-of-type { margin-bottom: 16px !important; }
+            .input-field { min-height: 42px; padding: 10px 14px; }
+            .btn { min-height: 42px; padding: 9px 18px; }
+        }
+
     </style>
 </head>
 <body>
@@ -653,6 +832,8 @@
         // --- THREE.JS ENGINE ---
         let scene, camera, renderer;
         let playerMeshes = {};
+        let carModelTemplate = null;
+        let carModelLoadStarted = false;
         let trackMeshes = [];
         let sceneryMeshes = [];
         let animatedScenery = [];
@@ -665,39 +846,45 @@
 
         function init3D() {
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x38bdf8); // Vibrant Sky Blue
-            scene.fog = new THREE.FogExp2(0x38bdf8, 0.0012);
+            scene.background = new THREE.Color(0x9bc9e8);
+            scene.fog = new THREE.FogExp2(0x9bc9e8, 0.00082);
 
-            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 2400);
             
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.12;
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             document.body.appendChild(renderer.domElement);
             renderer.domElement.id = "gameCanvas";
 
             // Lighting
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            const ambientLight = new THREE.AmbientLight(0xe6f3ff, 0.62);
             scene.add(ambientLight);
 
-            const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x15803d, 0.4);
+            const hemiLight = new THREE.HemisphereLight(0xc9eaff, 0x3c5949, 0.62);
             scene.add(hemiLight);
             
-            const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.9);
+            const dirLight = new THREE.DirectionalLight(0xfff1dc, 1.25);
             dirLight.position.set(200, 350, 150);
             dirLight.castShadow = true;
             dirLight.shadow.camera.left = -400;
             dirLight.shadow.camera.right = 400;
             dirLight.shadow.camera.top = 400;
             dirLight.shadow.camera.bottom = -400;
-            dirLight.shadow.mapSize.width = 2048;
-            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.mapSize.width = 3072;
+            dirLight.shadow.mapSize.height = 3072;
+            dirLight.shadow.bias = -0.00018;
+            dirLight.shadow.normalBias = 0.025;
             scene.add(dirLight);
 
             // Ground plane (Grass)
             const groundGeo = new THREE.PlaneGeometry(3500, 3500);
-            const groundMat = new THREE.MeshLambertMaterial({ color: 0x22c55e }); // Rich grass green
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0x4d9864, roughness: 1, metalness: 0 });
             const ground = new THREE.Mesh(groundGeo, groundMat);
             ground.rotation.x = -Math.PI / 2;
             ground.receiveShadow = true;
@@ -707,6 +894,7 @@
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
             
@@ -1052,6 +1240,7 @@
                 const bodyGeo = new THREE.CylinderGeometry(12, 16, 50, 8);
                 const bodyMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true });
                 const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.name = "legacyBody";
                 body.position.set(tx, 25, tz);
                 towerGroup.add(body);
 
@@ -1190,8 +1379,9 @@
 
             // Main Body
             const bodyGeo = new THREE.BoxGeometry(10, 5, 18);
-            const bodyMat = new THREE.MeshLambertMaterial({ color: color || 0x3b82f6 });
+            const bodyMat = new THREE.MeshStandardMaterial({ color: color || 0x3b82f6, roughness: 0.32, metalness: 0.28 });
             const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.name = "legacyBody";
             body.position.y = 2.5;
             body.castShadow = true;
             carGroup.add(body);
@@ -1205,7 +1395,7 @@
 
             // Cockpit
             const cabinGeo = new THREE.BoxGeometry(7, 4, 8);
-            const cabinMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            const cabinMat = new THREE.MeshPhysicalMaterial({ color: 0x17283b, roughness: 0.18, metalness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.12 });
             const cabin = new THREE.Mesh(cabinGeo, cabinMat);
             cabin.position.set(0, 5.5, -1);
             cabin.castShadow = true;
@@ -1244,9 +1434,9 @@
 
             // Wheels
             const wheelGeo = new THREE.CylinderGeometry(2.5, 2.5, 2, 16);
-            const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x10151d, roughness: 0.92 });
             const rimGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.1, 8);
-            const rimMat = new THREE.MeshBasicMaterial({ color: 0xd1d5db });
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.82, roughness: 0.24 });
 
             const wheelPositions = [
                 { x: -5.5, y: 2.5, z: 6 },
@@ -1290,6 +1480,28 @@
             rightTail.position.set(3.5, 3.5, -9);
             carGroup.add(rightTail);
 
+            // Front splitter and side aero details
+            const splitter = new THREE.Mesh(
+                new THREE.BoxGeometry(11, 0.8, 2.2),
+                new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.55, roughness: 0.3 })
+            );
+            splitter.position.set(0, 1.1, 12.2);
+            carGroup.add(splitter);
+            const sideMat = new THREE.MeshStandardMaterial({ color: 0x182638, metalness: 0.35, roughness: 0.38 });
+            [-1, 1].forEach(side => {
+                const pod = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 11), sideMat);
+                pod.position.set(side * 5.6, 1.7, -0.2);
+                pod.castShadow = true;
+                carGroup.add(pod);
+            });
+            const underGlow = new THREE.Mesh(
+                new THREE.PlaneGeometry(13, 21),
+                new THREE.MeshBasicMaterial({ color: color || 0x3b82f6, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+            );
+            underGlow.rotation.x = -Math.PI / 2;
+            underGlow.position.y = 0.18;
+            carGroup.add(underGlow);
+
             // Shield Bubble
             const shieldGeo = new THREE.SphereGeometry(14, 16, 16);
             const shieldMat = new THREE.MeshLambertMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.4 });
@@ -1299,7 +1511,161 @@
             shieldSphere.visible = false;
             carGroup.add(shieldSphere);
 
+            if (carModelTemplate) installCarModel(carGroup, color || 0x3b82f6);
             return carGroup;
+        }
+
+        // Load the supplied high-detail supercar as a GLB model.
+        // The GLB contains the OBJ geometry, material definitions and image textures.
+        function loadCarModel() {
+            if (carModelLoadStarted) return;
+            carModelLoadStarted = true;
+
+            const loader = new THREE.GLTFLoader();
+            loader.load(
+                './car/2.glb',
+                (gltf) => {
+                    const model = gltf.scene;
+                    model.updateMatrixWorld(true);
+
+                    // Normalize the source model: center it horizontally, place its tires on y=0,
+                    // and scale its overall length to fit the existing racing physics.
+                    const bounds = new THREE.Box3().setFromObject(model);
+                    const size = bounds.getSize(new THREE.Vector3());
+                    const center = bounds.getCenter(new THREE.Vector3());
+                    const horizontalLength = Math.max(size.x, size.z);
+                    const scale = 26 / Math.max(horizontalLength, 1);
+
+                    model.scale.setScalar(scale);
+                    model.position.set(
+                        -center.x * scale,
+                        -bounds.min.y * scale,
+                        -center.z * scale
+                    );
+                    model.traverse((child) => {
+                        if (!child.isMesh) return;
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                        child.frustumCulled = true;
+                    });
+
+                    carModelTemplate = model;
+
+                    // Replace any temporary kart meshes already created for players.
+                    Object.keys(playerMeshes).forEach((id) => {
+                        const player = gameState.players[id];
+                        if (player && playerMeshes[id] && playerMeshes[id].mesh) {
+                            installCarModel(playerMeshes[id].mesh, player.color || 0x3b82f6);
+                        }
+                    });
+
+                    console.info('[APEX KART] High-detail car model loaded.', {
+                        source: './car/2.glb',
+                        dimensions: size.toArray().map(v => Number(v.toFixed(1))),
+                        scale: Number(scale.toFixed(5))
+                    });
+                },
+                (event) => {
+                    if (event.total) {
+                        const percent = Math.round((event.loaded / event.total) * 100);
+                        console.info('[APEX KART] Car model loading: ' + percent + '%');
+                    }
+                },
+                (error) => {
+                    console.error('[APEX KART] Could not load ./car/2.glb. Keep car/2.glb next to index.html.', error);
+                }
+            );
+        }
+
+        function installCarModel(carGroup, playerColor) {
+            if (!carModelTemplate || !carGroup) return;
+
+            // Keep the shield effect, but remove the temporary primitive kart.
+            [...carGroup.children].forEach((child) => {
+                if (child.name === 'shield') return;
+                carGroup.remove(child);
+                child.traverse((node) => {
+                    if (!node.isMesh) return;
+                    if (node.geometry) node.geometry.dispose();
+                    const mats = Array.isArray(node.material) ? node.material : [node.material];
+                    mats.forEach((mat) => { if (mat && mat.dispose) mat.dispose(); });
+                });
+            });
+
+            const model = carModelTemplate.clone(true);
+            model.name = 'highDetailCarModel';
+            carGroup.userData.bodyPaintMaterials = [];
+            model.traverse((child) => {
+                if (!child.isMesh) return;
+
+                // Clone materials per player so ghost/star effects never alter another player's car.
+                if (Array.isArray(child.material)) {
+                    child.material = child.material.map((mat) => mat.clone());
+                } else if (child.material) {
+                    child.material = child.material.clone();
+                }
+
+                child.castShadow = true;
+                child.receiveShadow = true;
+
+                const mats = Array.isArray(child.material) ? child.material : [child.material];
+                mats.forEach((mat) => {
+                    if (!mat) return;
+                    mat.userData._carBaseOpacity = mat.opacity;
+                    mat.userData._carBaseTransparent = mat.transparent;
+                    mat.userData._carBaseDepthWrite = mat.depthWrite;
+                });
+
+                // The main body paint is a separate OBJ material group named Paint_Base_Gloss.
+                // Recolor it per player while preserving the original supplied textures.
+                if (child.name === 'Paint_Base_Gloss') {
+                    mats.forEach((mat) => {
+                        if (mat.color) mat.color.setHex(playerColor || 0x3b82f6);
+                        if ('roughness' in mat) mat.roughness = 0.24;
+                        if ('metalness' in mat) mat.metalness = 0.28;
+                        mat.needsUpdate = true;
+                        carGroup.userData.bodyPaintMaterials.push(mat);
+                    });
+                } else if (child.name === 'legacyBody') {
+                    mats.forEach((mat) => carGroup.userData.bodyPaintMaterials.push(mat));
+                }
+            });
+            carGroup.add(model);
+        }
+
+        function setCarGhostAppearance(carRoot, enabled) {
+            if (carRoot.userData._ghostMode === enabled) return;
+            carRoot.userData._ghostMode = enabled;
+            carRoot.traverse((child) => {
+                if (!child.isMesh) return;
+                const mats = Array.isArray(child.material) ? child.material : [child.material];
+                mats.forEach((mat) => {
+                    if (!mat) return;
+                    const baseOpacity = mat.userData._carBaseOpacity !== undefined ? mat.userData._carBaseOpacity : mat.opacity;
+                    const baseTransparent = mat.userData._carBaseTransparent !== undefined ? mat.userData._carBaseTransparent : mat.transparent;
+                    const baseDepthWrite = mat.userData._carBaseDepthWrite !== undefined ? mat.userData._carBaseDepthWrite : mat.depthWrite;
+                    if (enabled) {
+                        mat.transparent = true;
+                        mat.opacity = Math.min(baseOpacity, 0.32);
+                        mat.depthWrite = false;
+                    } else {
+                        mat.transparent = baseTransparent;
+                        mat.opacity = baseOpacity;
+                        mat.depthWrite = baseDepthWrite;
+                    }
+                    mat.needsUpdate = true;
+                });
+            });
+        }
+
+        function setCarStarPaint(carRoot, playerColor, enabled, now) {
+            const materials = carRoot.userData.bodyPaintMaterials || [];
+            const hue = (now % 1000) / 1000;
+            materials.forEach((mat) => {
+                if (!mat || !mat.color) return;
+                if (enabled) mat.color.setHSL(hue, 1, 0.55);
+                else mat.color.setHex(playerColor || 0x3b82f6);
+            });
         }
 
         // Local Player Physics
@@ -1761,28 +2127,12 @@
                 const isStar = (p.starEndTime && now < p.starEndTime);
                 const isGhost = (p.ghostEndTime && now < p.ghostEndTime);
 
-                // Apply material transparency for Ghost mode safely
-                m.traverse((child) => {
-                    if (child.isMesh && child.name !== "shield") {
-                        if (isGhost) {
-                            child.material.transparent = true;
-                            child.material.opacity = 0.3;
-                        } else {
-                            child.material.transparent = false;
-                            child.material.opacity = 1.0;
-                        }
-                    }
-                });
+                // Preserve each material's original transparency when Ghost mode ends.
+                setCarGhostAppearance(m, isGhost);
 
-                // Star Power Visual (Flashing & Resized)
-                if (isStar) {
-                    const hue = (now % 1000) / 1000;
-                    m.children[0].material.color.setHSL(hue, 1.0, 0.5); // Body Material
-                    m.scale.set(1.2, 1.2, 1.2);
-                } else {
-                    m.children[0].material.color.setHex(p.color);
-                    m.scale.set(1, 1, 1);
-                }
+                // Star power flashes the car's painted body without changing its texture maps.
+                setCarStarPaint(m, p.color, isStar, now);
+                m.scale.setScalar(isStar ? 1.2 : 1);
                 
                 const shieldMesh = m.getObjectByName("shield");
                 if (shieldMesh) {
@@ -2155,6 +2505,7 @@
 
         // Init
         init3D();
+        loadCarModel();
         requestAnimationFrame(render3D);
 
     </script>
