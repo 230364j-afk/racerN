@@ -302,7 +302,24 @@
         #timeDisplay { font-family: 'Barlow Condensed',sans-serif; font-size: 24px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
         #posDisplay, #totalPlayersDisplay { color: #dce9f8; font-weight: 800; }
         #hudUI .text-\[10px\], #hudUI .text-\[8px\] { font-family: 'Inter',sans-serif; font-weight: 800; letter-spacing: .16em; }
-        #itemBox { border-radius: 12px !important; border-color: rgba(181,155,255,.45) !important; background: rgba(5,8,20,.78) !important; box-shadow: inset 0 0 20px rgba(151,105,255,.12); }
+        #itemBox { border-radius: 12px !important; border-color: rgba(181,155,255,.45) !important; background: radial-gradient(circle at 50% 35%, rgba(112,78,210,.30), rgba(5,8,20,.9) 72%) !important; box-shadow: inset 0 0 22px rgba(151,105,255,.2), 0 0 20px rgba(126,86,255,.12); font-size: 34px; text-shadow: 0 0 18px rgba(180,150,255,.65); transition: transform .18s ease, border-color .18s ease; }
+        #itemBox.item-acquired { animation: itemAcquire .48s cubic-bezier(.2,.8,.2,1); border-color: rgba(89,239,220,.9) !important; }
+        #itemBox.item-used { animation: itemUse .32s ease; }
+        #itemLabel { min-width: 90px; min-height: 12px; color: #b8c8dd; font-size: 8px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+        #speedPanel { min-width: 150px; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,.15); }
+        #speedReadout { display: flex; align-items: baseline; gap: 6px; }
+        #speedValue { color: #f8fbff; font-family: 'Barlow Condensed',sans-serif; font-size: 36px; font-weight: 900; line-height: .9; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(54,224,208,.2); }
+        #speedUnit { color: var(--apex-cyan); font-size: 9px; font-weight: 900; letter-spacing: .16em; }
+        #speedTrack { height: 5px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: rgba(148,163,184,.18); }
+        #speedFill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#36e0d0,#54a8ff,#ffb35d); box-shadow: 0 0 12px rgba(54,224,208,.48); transition: width .12s linear; }
+        #driftStatus { height: 11px; margin-top: 5px; color: #ffca77; font-size: 8px; font-weight: 900; letter-spacing: .18em; opacity: 0; transition: opacity .12s; }
+        #driftStatus.active { opacity: 1; text-shadow: 0 0 12px rgba(255,173,77,.7); }
+        #speedLines { position: fixed; inset: -20%; z-index: 4; pointer-events: none; opacity: 0; transform: translateX(0) scale(1); background: repeating-linear-gradient(105deg, transparent 0 7.5%, rgba(135,225,255,.14) 7.58% 7.68%, transparent 7.8% 14%), repeating-linear-gradient(75deg, transparent 0 12%, rgba(255,255,255,.08) 12.08% 12.16%, transparent 12.3% 21%); mask-image: radial-gradient(ellipse at center, transparent 15%, #000 82%); transition: opacity .18s, transform .18s; }
+        #speedLines.active { animation: speedRush .42s linear infinite; }
+        @keyframes speedRush { from { background-position: 0 0, 0 0; } to { background-position: 90px 0, -65px 0; } }
+        @keyframes itemAcquire { 0% { transform: scale(.72) rotate(-12deg); } 55% { transform: scale(1.16) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
+        @keyframes itemUse { 0% { transform: scale(1); } 45% { transform: scale(.78); filter: brightness(1.8); } 100% { transform: scale(1); } }
+        #btnDrift { background: rgba(225,139,43,.22); border-color: rgba(255,191,102,.5); color: #ffd39a; font-size: 11px; letter-spacing: .08em; }
         #countdown { font-family: 'Barlow Condensed',sans-serif; font-size: clamp(6rem,18vw,12rem) !important; font-weight: 900; color: #fff !important; text-shadow: 0 8px 40px rgba(0,0,0,.65), 0 0 35px rgba(54,224,208,.5); }
         #wrongWayUI { top: 26% !important; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; font-family: 'Inter',sans-serif; font-size: 12px !important; font-weight: 900; letter-spacing: .12em; }
         #spectatorUI { border: 1px solid rgba(255,203,91,.5) !important; border-radius: 14px !important; background: rgba(8,15,27,.86) !important; backdrop-filter: blur(16px); font-family: 'Inter',sans-serif; }
@@ -329,7 +346,10 @@
             #hudUI > .w-full > div { min-width: 112px; padding: 10px !important; }
             #lapDisplay { font-size: 23px; }
             #timeDisplay { font-size: 20px !important; }
-            .d-pad, .action-btn { width: 56px; height: 56px; border-radius: 18px; }
+            .d-pad, .action-btn { width: clamp(40px, 13vw, 52px); height: clamp(40px, 13vw, 52px); border-radius: 15px; }
+            #btnDrift { width: clamp(40px, 12vw, 48px); height: clamp(40px, 13vw, 52px); font-size: 8px; }
+            #speedPanel { min-width: 112px; }
+            #speedValue { font-size: 30px; }
             .control-group { gap: 7px; }
         }
         @media (max-height: 620px) and (min-width: 769px) {
@@ -344,6 +364,7 @@
 </head>
 <body>
     <div id="flashOverlay"></div>
+    <div id="speedLines" aria-hidden="true"></div>
     
     <!-- Connection Menu -->
     <div id="connectionUI" class="ui-layer">
@@ -404,13 +425,19 @@
                 <p class="text-xl text-yellow-400">LAP <span id="lapDisplay">1</span>/3</p>
                 <p class="text-xs mt-2 text-white" id="timeDisplay">00:00.0</p>
                 <p class="text-[10px] mt-1 text-gray-400">POS: <span id="posDisplay">1</span>/<span id="totalPlayersDisplay">1</span></p>
+                <div id="speedPanel">
+                    <div id="speedReadout"><span id="speedValue">000</span><span id="speedUnit">KM/H</span></div>
+                    <div id="speedTrack"><div id="speedFill"></div></div>
+                    <div id="driftStatus">DRIFT BOOST READY</div>
+                </div>
             </div>
             <div class="bg-slate-900/80 p-3 rounded border-2 border-purple-500 flex flex-col items-center shadow-lg">
                 <p class="text-[10px] text-gray-300 mb-1">ITEM</p>
                 <div id="itemBox" class="w-14 h-14 border-2 border-gray-600 rounded bg-black flex justify-center items-center text-3xl">
                     
                 </div>
-                <p class="text-[8px] text-gray-400 mt-1">SPACE</p>
+                <p id="itemLabel" class="mt-2">NO ITEM</p>
+                <p class="text-[8px] text-gray-400 mt-1">SPACE / TAP</p>
             </div>
         </div>
         
@@ -452,6 +479,7 @@
         <div class="control-group">
             <div class="d-pad" id="btnBrake">B</div>
             <div class="d-pad" id="btnGas">A</div>
+            <div class="d-pad" id="btnDrift">DRIFT</div>
             <div class="action-btn" id="btnItem">🎁</div>
         </div>
     </div>
@@ -927,7 +955,7 @@
             camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 2400);
             
             renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5));
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -951,8 +979,9 @@
             dirLight.shadow.camera.right = 400;
             dirLight.shadow.camera.top = 400;
             dirLight.shadow.camera.bottom = -400;
-            dirLight.shadow.mapSize.width = 3072;
-            dirLight.shadow.mapSize.height = 3072;
+            // A 2048 shadow atlas is substantially cheaper than 3072 while retaining crisp kart shadows.
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
             dirLight.shadow.bias = -0.00018;
             dirLight.shadow.normalBias = 0.025;
             scene.add(dirLight);
@@ -969,7 +998,7 @@
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5));
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
             
@@ -1406,45 +1435,81 @@
         }
 
         function spawnItemBoxes() {
-            items3D.forEach(i => scene.remove(i.mesh));
+            // Dispose the previous track's shared pickup assets once, avoiding GPU memory growth between races.
+            const oldGeometries = new Set();
+            const oldMaterials = new Set();
+            items3D.forEach(item => {
+                scene.remove(item.mesh);
+                item.mesh.traverse(node => {
+                    if (node.geometry) oldGeometries.add(node.geometry);
+                    const materials = Array.isArray(node.material) ? node.material : [node.material];
+                    materials.forEach(material => { if (material) oldMaterials.add(material); });
+                });
+            });
+            oldGeometries.forEach(geometry => geometry.dispose());
+            oldMaterials.forEach(material => material.dispose());
             items3D = [];
 
             if (!trackPathCurve) return;
 
-            const numItemSets = 8;
-            const boxGeo = new THREE.BoxGeometry(6, 6, 6);
-            const boxMat = new THREE.MeshLambertMaterial({ 
-                color: 0xf59e0b, 
-                transparent: true, 
-                opacity: 0.85 
+            // Shared geometries/materials keep the 24 pickups inexpensive to render.
+            const coreGeo = new THREE.OctahedronGeometry(4.3, 0);
+            const coreMat = new THREE.MeshStandardMaterial({
+                color: 0x8b5cf6, emissive: 0x4c1d95, emissiveIntensity: 1.15,
+                metalness: 0.45, roughness: 0.2
             });
+            const innerGeo = new THREE.IcosahedronGeometry(2.15, 0);
+            const innerMat = new THREE.MeshBasicMaterial({ color: 0x9ffcff });
+            const ringGeo = new THREE.TorusGeometry(7.1, 0.42, 8, 28);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x54e8ff, transparent: true, opacity: 0.86 });
+            const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(11, 11, 11));
+            const frameMat = new THREE.LineBasicMaterial({ color: 0xb89cff, transparent: true, opacity: 0.78 });
 
+            const numItemSets = 8;
             for (let s = 1; s <= numItemSets; s++) {
                 const t = s / (numItemSets + 1);
                 const pt = trackPathCurve.getPointAt(t);
                 const tan = trackPathCurve.getTangentAt(t);
                 const norm = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
 
-                [-20, 0, 20].forEach(offset => {
+                [-20, 0, 20].forEach((offset, laneIndex) => {
                     const pos = pt.clone().add(norm.clone().multiplyScalar(offset));
-                    pos.y = 4;
+                    pos.y = 8;
 
-                    const boxMesh = new THREE.Mesh(boxGeo, boxMat);
-                    boxMesh.position.copy(pos);
-                    boxMesh.castShadow = true;
+                    const pickup = new THREE.Group();
+                    pickup.position.copy(pos);
+                    pickup.userData.baseY = pos.y;
+                    pickup.userData.phase = (s * 1.73) + (laneIndex * 0.9);
 
-                    const glowGeo = new THREE.BoxGeometry(3, 3, 3);
-                    const glowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-                    const glow = new THREE.Mesh(glowGeo, glowMat);
-                    boxMesh.add(glow);
+                    const core = new THREE.Mesh(coreGeo, coreMat);
+                    core.castShadow = false;
+                    core.receiveShadow = false;
+                    pickup.add(core);
 
-                    scene.add(boxMesh);
-                    items3D.push({
-                        x: pos.x,
-                        z: pos.z,
-                        mesh: boxMesh,
-                        active: true
-                    });
+                    const inner = new THREE.Mesh(innerGeo, innerMat);
+                    inner.name = 'pickupInner';
+                    pickup.add(inner);
+                    pickup.userData.inner = inner;
+
+                    const ringA = new THREE.Mesh(ringGeo, ringMat);
+                    ringA.rotation.x = Math.PI / 2.5;
+                    ringA.name = 'pickupRingA';
+                    pickup.add(ringA);
+                    pickup.userData.ringA = ringA;
+
+                    const ringB = new THREE.Mesh(ringGeo, ringMat);
+                    ringB.rotation.y = Math.PI / 2;
+                    ringB.scale.setScalar(0.78);
+                    ringB.name = 'pickupRingB';
+                    pickup.add(ringB);
+                    pickup.userData.ringB = ringB;
+
+                    const frame = new THREE.LineSegments(frameGeo, frameMat);
+                    frame.name = 'pickupFrame';
+                    pickup.add(frame);
+
+                    scene.add(pickup);
+                    items3D.push({ x: pos.x, z: pos.z, mesh: pickup, active: true });
                 });
             }
         }
@@ -1772,11 +1837,47 @@
 
         // Local Player Physics
         const physics = {
-            speed: 0, maxSpeed: 3.6, accel: 0.15, friction: 0.96, turnSpeed: 0.05,
+            // Values are calibrated around 60 FPS; dtScale makes them frame-rate independent.
+            speed: 0, maxSpeed: 4.9, accel: 0.19, friction: 0.965, turnSpeed: 0.045,
             velocity: new THREE.Vector3(),
-            item: null, boostEndTime: 0, rocketEndTime: 0, stunEndTime: 0
+            item: null, boostEndTime: 0, rocketEndTime: 0, stunEndTime: 0,
+            driftCharge: 0, isDrifting: false
         };
-        const keys = { w: false, a: false, s: false, d: false, space: false };
+        const keys = { w: false, a: false, s: false, d: false, space: false, shift: false };
+        let lastSpeedHudTime = 0;
+
+        const ITEM_NAMES = {
+            '🍄': 'MUSHROOM BOOST', '🍌': 'BANANA TRAP', '⚡': 'LIGHTNING', '⭐': 'STAR POWER',
+            '💣': 'BOMB', '🛡️': 'SHIELD', '💧': 'OIL SLICK', '🚀': 'ROCKET BOOST',
+            '👻': 'GHOST MODE', '🧊': 'ICE TRAP', '🧱': 'ROAD BLOCK', '💊': 'SPEED PILL'
+        };
+
+        function updateSpeedHUD(now) {
+            if (now - lastSpeedHudTime < 80) return;
+            lastSpeedHudTime = now;
+            const ratio = Math.min(1.35, Math.abs(physics.speed) / physics.maxSpeed);
+            const kmh = Math.round(ratio * 240);
+            const valueEl = document.getElementById('speedValue');
+            const fillEl = document.getElementById('speedFill');
+            const driftEl = document.getElementById('driftStatus');
+            if (valueEl) valueEl.textContent = String(kmh).padStart(3, '0');
+            if (fillEl) fillEl.style.width = Math.min(100, ratio / 1.25 * 100) + '%';
+            if (driftEl) {
+                const ready = physics.driftCharge >= 28;
+                const hint = window.innerWidth < 800 ? 'DRIFT + STEER' : 'SHIFT + STEER';
+                driftEl.textContent = physics.isDrifting ? (ready ? 'RELEASE FOR BOOST!' : 'DRIFT CHARGING ' + Math.round(physics.driftCharge) + '%') : hint;
+                driftEl.classList.toggle('active', physics.isDrifting || ready);
+            }
+        }
+
+        function pulseItemBox(className) {
+            const box = document.getElementById('itemBox');
+            if (!box) return;
+            box.classList.remove('item-acquired', 'item-used');
+            void box.offsetWidth;
+            box.classList.add(className);
+            setTimeout(() => box.classList.remove(className), 520);
+        }
 
         const itemsList = ['🍄', '🍌', '⚡', '⭐', '💣', '🛡️', '💧', '🚀', '👻', '🧊', '🧱', '💊'];
         let localLightningRecord = 0;
@@ -1825,6 +1926,8 @@
             physics.stunEndTime = 0;
             physics.boostEndTime = 0;
             physics.rocketEndTime = 0;
+            physics.driftCharge = 0;
+            physics.isDrifting = false;
             
             updateHud();
         }
@@ -1834,13 +1937,16 @@
             
             const itm = physics.item;
             physics.item = null;
+            pulseItemBox('item-used');
             updateHud();
 
             if (itm === '🍄') {
-                physics.boostEndTime = Date.now() + 3500;
+                physics.boostEndTime = Date.now() + 3800;
+                physics.speed = Math.max(physics.speed, physics.maxSpeed * 0.88);
                 showMessage("MEGA BOOST!");
             } else if (itm === '🚀') {
-                physics.rocketEndTime = Date.now() + 6000;
+                physics.rocketEndTime = Date.now() + 6200;
+                physics.speed = Math.max(physics.speed, physics.maxSpeed * 1.08);
                 showMessage("ROCKET BOOST!");
             } else if (itm === '🛡️') {
                 gameState.players[myId].hasShield = true;
@@ -1887,8 +1993,8 @@
                 gameState.players[myId].ghostEndTime = Date.now() + 6000;
                 showMessage("GHOST MODE!");
             } else if (itm === '💊') {
-                physics.boostEndTime = Date.now() + 2000;
-                physics.speed = physics.maxSpeed * 1.8;
+                physics.boostEndTime = Date.now() + 2400;
+                physics.speed = Math.max(physics.speed, physics.maxSpeed * 1.55);
                 showMessage("SPEED PILL!");
             } else if (itm === '🧊') {
                 const myState = gameState.players[myId];
@@ -1951,83 +2057,98 @@
             }
         }
 
-        function updateLocalPhysics() {
+        function updateLocalPhysics(dtScale = 1) {
             const myState = gameState.players[myId];
             if (!myState || gameState.status !== 'racing' || myState.finished) return;
 
-            const isStar = (myState.starEndTime && Date.now() < myState.starEndTime);
-            const isShield = (myState.shieldEndTime && Date.now() < myState.shieldEndTime);
-            const isGhost = (myState.ghostEndTime && Date.now() < myState.ghostEndTime);
+            const now = Date.now();
+            const isStar = (myState.starEndTime && now < myState.starEndTime);
+            const isShield = (myState.shieldEndTime && now < myState.shieldEndTime);
+            const isGhost = (myState.ghostEndTime && now < myState.ghostEndTime);
 
             let currentMaxSpeed = physics.maxSpeed;
-            if (Date.now() < physics.boostEndTime) currentMaxSpeed = physics.maxSpeed * 1.8;
-            else if (Date.now() < physics.rocketEndTime) currentMaxSpeed = physics.maxSpeed * 2.5;
+            if (now < physics.boostEndTime) currentMaxSpeed = physics.maxSpeed * 1.9;
+            else if (now < physics.rocketEndTime) currentMaxSpeed = physics.maxSpeed * 2.65;
 
-            // Stun effect (번개나 바나나에 맞았을 때)
-            if (!isStar && Date.now() < physics.stunEndTime) {
-                physics.speed *= 0.8; 
+            // Drift: hold SHIFT while steering at speed. Releasing a charged drift grants a short boost.
+            const wasDrifting = physics.isDrifting;
+            physics.isDrifting = !!(keys.shift && (keys.a || keys.d) && Math.abs(physics.speed) > 2.1 && !isStar && now >= physics.stunEndTime);
+            if (physics.isDrifting) {
+                physics.driftCharge = Math.min(100, physics.driftCharge + dtScale * 1.65);
+            } else if (wasDrifting) {
+                if (physics.driftCharge >= 28) {
+                    const charge = physics.driftCharge / 100;
+                    const driftBoostMs = 850 + Math.round(charge * 1500);
+                    physics.boostEndTime = Math.max(physics.boostEndTime, now + driftBoostMs);
+                    physics.speed = Math.max(physics.speed, physics.maxSpeed * (0.82 + charge * 0.16));
+                    showMessage(charge > 0.78 ? 'PERFECT DRIFT BOOST!' : 'DRIFT BOOST!');
+                }
+                physics.driftCharge = 0;
+            }
+
+            // Stun effect decays consistently at different frame rates.
+            if (!isStar && now < physics.stunEndTime) {
+                physics.speed *= Math.pow(0.8, dtScale);
             } else {
-                // Acceleration
-                if (keys.w) physics.speed += physics.accel;
-                if (keys.s) physics.speed -= physics.accel;
-                
-                // Steering (움직일 때만 회전 가능)
+                if (keys.w) physics.speed += physics.accel * dtScale;
+                if (keys.s) physics.speed -= physics.accel * dtScale;
+
                 if (Math.abs(physics.speed) > 0.05) {
                     const turnMult = physics.speed > 0 ? 1 : -1;
-                    if (keys.a) myState.rotationY += physics.turnSpeed * turnMult;
-                    if (keys.d) myState.rotationY -= physics.turnSpeed * turnMult;
+                    const speedGrip = Math.min(1, Math.abs(physics.speed) / 2.5);
+                    const driftGrip = physics.isDrifting ? 1.48 : 1;
+                    const steer = physics.turnSpeed * dtScale * speedGrip * driftGrip;
+                    if (keys.a) myState.rotationY += steer * turnMult;
+                    if (keys.d) myState.rotationY -= steer * turnMult;
                 }
             }
 
-            // Friction and Limits
-            physics.speed *= physics.friction;
-            physics.speed = Math.max(-currentMaxSpeed/2, Math.min(physics.speed, currentMaxSpeed));
-
+            // Momentum and movement are time-scaled, so high-refresh and low-refresh displays feel similar.
+            physics.speed *= Math.pow(physics.friction, dtScale);
+            physics.speed = Math.max(-currentMaxSpeed / 2, Math.min(physics.speed, currentMaxSpeed));
             if (Math.abs(physics.speed) < 0.01) physics.speed = 0;
 
-            let nextX = myState.x + Math.sin(myState.rotationY) * physics.speed;
-            let nextZ = myState.z + Math.cos(myState.rotationY) * physics.speed;
+            const travelSpeed = physics.speed * dtScale;
+            let nextX = myState.x + Math.sin(myState.rotationY) * travelSpeed;
+            let nextZ = myState.z + Math.cos(myState.rotationY) * travelSpeed;
 
             // Player-to-Player Collision
-            const carRadiusSq = 14 * 14; // Approximate bounding circle radius for cars
+            const carRadiusSq = 14 * 14;
             if (!isGhost) {
                 Object.values(gameState.players).forEach(p => {
                     if (p.id !== myId && !p.finished) {
-                        const otherGhost = (p.ghostEndTime && Date.now() < p.ghostEndTime);
+                        const otherGhost = (p.ghostEndTime && now < p.ghostEndTime);
                         if (otherGhost) return;
-                        
                         const dx = nextX - p.x;
                         const dz = nextZ - p.z;
-                        const distSq = dx*dx + dz*dz;
+                        const distSq = dx * dx + dz * dz;
                         if (distSq < carRadiusSq && distSq > 0.01) {
                             const dist = Math.sqrt(distSq);
                             const overlap = 14 - dist;
-                            // Bounce/Push away naturally
                             nextX += (dx / dist) * overlap * 0.5;
                             nextZ += (dz / dist) * overlap * 0.5;
-                            physics.speed *= 0.90; // Lose speed on impact
+                            physics.speed *= 0.90;
                         }
                     }
                 });
             }
 
-            // Barrier Collision (Smart fences)
+            // Barrier Collision
             const barrierRadiusSq = 12 * 12;
-            for(let i=0; i<barrierCollisionPoints.length; i++) {
+            for (let i = 0; i < barrierCollisionPoints.length; i++) {
                 const bpt = barrierCollisionPoints[i];
                 const dx = nextX - bpt.x;
                 const dz = nextZ - bpt.z;
-                const distSq = dx*dx + dz*dz;
+                const distSq = dx * dx + dz * dz;
                 if (distSq < barrierRadiusSq) {
-                    const dist = Math.sqrt(distSq);
+                    const dist = Math.sqrt(distSq) || 0.001;
                     const overlap = 12 - dist;
                     nextX += (dx / dist) * overlap;
                     nextZ += (dz / dist) * overlap;
-                    physics.speed *= 0.85; // Lose speed on wall hit
+                    physics.speed *= 0.85;
                 }
             }
 
-            // Apply movement
             myState.x = nextX;
             myState.z = nextZ;
 
@@ -2036,18 +2157,17 @@
                 const targetCP = checkpoints[myState.cp % checkpoints.length];
                 const dx = myState.x - targetCP.x;
                 const dz = myState.z - targetCP.z;
-                if (dx*dx + dz*dz < 2500) { // 타겟 체크포인트 반경 통과 (50*50)
+                if (dx * dx + dz * dz < 2500) {
                     myState.cp++;
                     if (myState.cp > checkpoints.length) {
                         myState.lap++;
                         myState.cp = 1;
-                        
                         if (myState.lap > 3) {
                             myState.finished = true;
                             myState.finishTime = Date.now() - gameState.startTime;
-                            showMessage("🏁 FINISHED!");
+                            showMessage('🏁 FINISHED!');
                         } else {
-                            showMessage("LAP " + myState.lap);
+                            showMessage('LAP ' + myState.lap);
                         }
                         updateHud();
                     }
@@ -2060,13 +2180,13 @@
                     if (item.active) {
                         const dx = myState.x - item.x;
                         const dz = myState.z - item.z;
-                        if (dx*dx + dz*dz < 225) { // 아이템 박스 충돌 반경 (15*15)
+                        if (dx * dx + dz * dz < 225) {
                             item.active = false;
                             item.mesh.visible = false;
                             physics.item = itemsList[Math.floor(Math.random() * itemsList.length)];
+                            pulseItemBox('item-acquired');
                             updateHud();
-                            
-                            // 4초 후 아이템 재생성
+                            showMessage('ITEM ACQUIRED · ' + (ITEM_NAMES[physics.item] || 'POWER UP'));
                             setTimeout(() => {
                                 item.active = true;
                                 item.mesh.visible = true;
@@ -2082,56 +2202,52 @@
                     for (let i = p.traps.length - 1; i >= 0; i--) {
                         const trap = p.traps[i];
                         if (consumedTraps.has(trap.id)) continue;
-                        if (p.id === myId && Date.now() - trap.id < 1500) continue; 
-                        
-                        let trapRadiusSq = 2401; // default banana
+                        if (p.id === myId && Date.now() - trap.id < 1500) continue;
+
+                        let trapRadiusSq = 2401;
                         if (trap.type === 'bomb') trapRadiusSq = 6400;
                         else if (trap.type === 'oil') trapRadiusSq = 3600;
                         else if (trap.type === 'wall') trapRadiusSq = 5000;
                         else if (trap.type === 'ice') trapRadiusSq = 2500;
-                        
+
                         const dx = myState.x - trap.x;
                         const dz = myState.z - trap.z;
-                        
-                        if (dx*dx + dz*dz < trapRadiusSq) { 
+                        if (dx * dx + dz * dz < trapRadiusSq) {
                             if (isGhost) continue;
-                            
                             consumedTraps.add(trap.id);
-                            p.traps.splice(i, 1); // 닿은 트랩 소멸
-                            
-                            // Send trap removal to host
-                            if (isHost) {
-                                broadcastState();
-                            } else if (hostConnection && hostConnection.open) {
+                            p.traps.splice(i, 1);
+
+                            if (isHost) broadcastState();
+                            else if (hostConnection && hostConnection.open) {
                                 hostConnection.send({ type: 'removeTrap', ownerId: ownerId, trapId: trap.id });
                             }
 
                             if (isStar) {
-                                showMessage("SMASHED TRAP!");
+                                showMessage('SMASHED TRAP!');
                             } else if (isShield) {
                                 myState.hasShield = false;
-                                myState.shieldEndTime = 0; // Consume single-use shield
-                                showMessage("🛡️ SHIELD ABSORBED HIT!");
+                                myState.shieldEndTime = 0;
+                                showMessage('🛡️ SHIELD ABSORBED HIT!');
                             } else {
                                 if (trap.type === 'bomb') {
                                     physics.stunEndTime = Date.now() + 4000;
                                     physics.speed = 0;
-                                    showMessage("💥 HIT A BOMB!");
+                                    showMessage('💥 HIT A BOMB!');
                                 } else if (trap.type === 'oil') {
                                     physics.stunEndTime = Date.now() + 2000;
                                     physics.speed *= 0.2;
-                                    showMessage("💧 SLIPPED ON OIL!");
+                                    showMessage('💧 SLIPPED ON OIL!');
                                 } else if (trap.type === 'wall') {
                                     physics.speed *= -0.5;
-                                    showMessage("🧱 HIT A WALL!");
+                                    showMessage('🧱 HIT A WALL!');
                                 } else if (trap.type === 'ice') {
                                     physics.stunEndTime = Date.now() + 3000;
                                     physics.speed = 0;
-                                    showMessage("🧊 FROZEN!");
+                                    showMessage('🧊 FROZEN!');
                                 } else {
                                     physics.stunEndTime = Date.now() + 2500;
                                     physics.speed = 0;
-                                    showMessage("🍌 SLIPPED ON BANANA!");
+                                    showMessage('🍌 SLIPPED ON BANANA!');
                                 }
                             }
                         }
@@ -2140,11 +2256,136 @@
             });
         }
 
+        // Persistent trap visuals: mesh/material objects are created once and reused until a trap disappears.
+        const trapVisuals = new Map();
+        const trapMats = {
+            banana: new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.3, metalness: 0.08, emissive: 0x5b3500, emissiveIntensity: 0.24 }),
+            dark: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.5, emissive: 0x7f1d1d, emissiveIntensity: 0.55 }),
+            red: new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.48, metalness: 0.12, emissive: 0x450a0a, emissiveIntensity: 0.25 }),
+            oil: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.14, metalness: 0.82, emissive: 0x172554, emissiveIntensity: 0.32, transparent: true, opacity: 0.92 }),
+            ice: new THREE.MeshStandardMaterial({ color: 0x93ddff, roughness: 0.14, metalness: 0.22, emissive: 0x1d7db2, emissiveIntensity: 0.8, transparent: true, opacity: 0.82 }),
+            stripe: new THREE.MeshStandardMaterial({ color: 0xffdf9a, roughness: 0.45, metalness: 0.12 }),
+            ring: new THREE.MeshBasicMaterial({ color: 0x77e9ff, transparent: true, opacity: 0.68 })
+        };
+        const trapGeos = {
+            banana: new THREE.TorusGeometry(3.7, 1.35, 7, 16, Math.PI * 1.18),
+            bomb: new THREE.SphereGeometry(5.3, 12, 10),
+            fuse: new THREE.CylinderGeometry(0.55, 0.8, 2.8, 6),
+            spark: new THREE.IcosahedronGeometry(1.2, 0),
+            oil: new THREE.CylinderGeometry(12, 12, 0.55, 24),
+            ring: new THREE.TorusGeometry(10.8, 0.42, 6, 28),
+            ice: new THREE.OctahedronGeometry(7, 0),
+            iceCore: new THREE.OctahedronGeometry(3.3, 0),
+            wall: new THREE.BoxGeometry(24, 12, 6),
+            stripe: new THREE.BoxGeometry(2.1, 12.1, 6.2)
+        };
+
+        function createTrapVisual(type) {
+            const root = new THREE.Group();
+            root.userData.trapType = type;
+            let body;
+            if (type === 'bomb') {
+                body = new THREE.Mesh(trapGeos.bomb, trapMats.dark);
+                body.position.y = 5.2;
+                body.castShadow = true;
+                root.add(body);
+                const fuse = new THREE.Mesh(trapGeos.fuse, trapMats.stripe);
+                fuse.position.set(0, 10.8, 0);
+                fuse.rotation.z = -0.24;
+                root.add(fuse);
+                const spark = new THREE.Mesh(trapGeos.spark, trapMats.red);
+                spark.position.set(0.6, 12.2, 0);
+                root.add(spark);
+                const ring = new THREE.Mesh(trapGeos.ring, trapMats.red);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.7;
+                root.add(ring);
+            } else if (type === 'oil') {
+                body = new THREE.Mesh(trapGeos.oil, trapMats.oil);
+                body.position.y = 0.35;
+                root.add(body);
+                const ring = new THREE.Mesh(trapGeos.ring, trapMats.ring);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.65;
+                ring.scale.set(1.08, 1.08, 1);
+                root.add(ring);
+            } else if (type === 'ice') {
+                body = new THREE.Mesh(trapGeos.ice, trapMats.ice);
+                body.position.y = 6;
+                body.castShadow = true;
+                root.add(body);
+                const core = new THREE.Mesh(trapGeos.iceCore, trapMats.ring);
+                core.position.y = 6;
+                root.add(core);
+            } else if (type === 'wall') {
+                body = new THREE.Mesh(trapGeos.wall, trapMats.red);
+                body.position.y = 6;
+                body.castShadow = true;
+                root.add(body);
+                [-7, 0, 7].forEach(x => {
+                    const stripe = new THREE.Mesh(trapGeos.stripe, trapMats.stripe);
+                    stripe.position.set(x, 6, 0);
+                    root.add(stripe);
+                });
+            } else {
+                body = new THREE.Mesh(trapGeos.banana, trapMats.banana);
+                body.rotation.x = Math.PI / 2;
+                body.position.y = 2.6;
+                body.castShadow = true;
+                root.add(body);
+                const ring = new THREE.Mesh(trapGeos.ring, trapMats.ring);
+                ring.scale.set(0.42, 0.42, 0.42);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.5;
+                root.add(ring);
+            }
+            return root;
+        }
+
+        let lastRenderStamp = 0;
+        let smoothedFrameMs = 16.7;
+        let activePixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5);
+        let lastQualityTune = 0;
+
         function render3D() {
+            const frameStamp = performance.now();
+            const frameMs = lastRenderStamp ? Math.min(50, Math.max(4, frameStamp - lastRenderStamp)) : 16.667;
+            lastRenderStamp = frameStamp;
+            const dtScale = Math.min(3, Math.max(0.24, frameMs / 16.667));
+            smoothedFrameMs = smoothedFrameMs * 0.94 + frameMs * 0.06;
+
+            // Adaptive render resolution: reduce pixel cost on slower devices, recover gradually when stable.
+            if (frameStamp - lastQualityTune > 3500) {
+                const maxRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5);
+                let nextRatio = activePixelRatio;
+                if (smoothedFrameMs > 23.5) nextRatio = Math.max(1, activePixelRatio - 0.15);
+                else if (smoothedFrameMs < 15.8) nextRatio = Math.min(maxRatio, activePixelRatio + 0.05);
+                if (Math.abs(nextRatio - activePixelRatio) > 0.01) {
+                    activePixelRatio = nextRatio;
+                    renderer.setPixelRatio(activePixelRatio);
+                }
+                lastQualityTune = frameStamp;
+            }
+
             // Sync logic
-            updateLocalPhysics();
+            updateLocalPhysics(dtScale);
             
             const now = Date.now();
+            updateSpeedHUD(now);
+            const speedRatio = Math.min(1.25, Math.abs(physics.speed) / physics.maxSpeed);
+            const isBoostingFX = now < physics.boostEndTime || now < physics.rocketEndTime;
+            const targetFov = Math.min(82, 64 + speedRatio * 9 + (isBoostingFX ? 6 : 0) + (physics.isDrifting ? 2 : 0));
+            if (Math.abs(camera.fov - targetFov) > 0.04) {
+                camera.fov += (targetFov - camera.fov) * Math.min(0.22, 0.075 * dtScale);
+                camera.updateProjectionMatrix();
+            }
+            const speedLines = document.getElementById('speedLines');
+            const speedFXLevel = Math.max((speedRatio - 0.55) * 0.62, isBoostingFX ? 0.45 : 0, physics.isDrifting ? 0.24 : 0);
+            if (speedLines) {
+                speedLines.style.opacity = String(Math.min(0.62, speedFXLevel));
+                speedLines.classList.toggle('active', speedFXLevel > 0.12);
+                speedLines.style.transform = 'scale(' + (1 + speedRatio * 0.035) + ')';
+            }
             if(now - lastSyncTime > SYNC_RATE) {
                 sendUpdateToHost();
                 lastSyncTime = now;
@@ -2153,13 +2394,20 @@
             // Animate Hot Air Balloons & Clouds
             animatedScenery.forEach(item => {
                 item.mesh.position.y = item.initialY + Math.sin(now * item.speed) * 15;
-                item.mesh.rotation.y += 0.002;
+                item.mesh.rotation.y += 0.002 * dtScale;
             });
 
             items3D.forEach(item => {
                 if (item.mesh && item.active) {
-                    item.mesh.rotation.y += 0.03;
-                    item.mesh.rotation.x += 0.01;
+                    const phase = now * 0.0018 + (item.mesh.userData.phase || 0);
+                    item.mesh.position.y = (item.mesh.userData.baseY || 8) + Math.sin(phase * 1.35) * 1.6;
+                    item.mesh.rotation.y += 0.022 * dtScale;
+                    const ringA = item.mesh.userData.ringA;
+                    const ringB = item.mesh.userData.ringB;
+                    const inner = item.mesh.userData.inner;
+                    if (ringA) ringA.rotation.z += 0.014 * dtScale;
+                    if (ringB) ringB.rotation.x += 0.018 * dtScale;
+                    if (inner) inner.rotation.y -= 0.03 * dtScale;
                 }
             });
 
@@ -2217,13 +2465,13 @@
                     m.rotation.y = p.rotationY;
                 } else {
                     // Simple LERP for remote
-                    m.position.lerp(new THREE.Vector3(p.x, 1, p.z), 0.3);
+                    m.position.lerp(new THREE.Vector3(p.x, 1, p.z), 1 - Math.pow(0.7, dtScale));
                     
                     // Rotation LERP (handle wrap)
                     let diff = p.rotationY - m.rotation.y;
                     while (diff < -Math.PI) diff += Math.PI * 2;
                     while (diff > Math.PI) diff -= Math.PI * 2;
-                    m.rotation.y += diff * 0.3;
+                    m.rotation.y += diff * (1 - Math.pow(0.7, dtScale));
                 }
 
                 const isStar = (p.starEndTime && now < p.starEndTime);
@@ -2243,7 +2491,8 @@
 
                 // Camera Follow Target (내 차 또는 관전 대상 차)
                 if(p.id === camTargetId) {
-                    const camOffset = new THREE.Vector3(0, 25, -45); // Behind and up
+                    const playerSpeedRatio = p.id === myId ? Math.min(1.2, Math.abs(physics.speed) / physics.maxSpeed) : 0.35;
+                    const camOffset = new THREE.Vector3(0, 26 + playerSpeedRatio * 3, -48 - playerSpeedRatio * 12); // Speed-sensitive chase camera
                     let targetRot = (p.id === myId) ? p.rotationY : m.rotation.y;
                     camOffset.applyAxisAngle(new THREE.Vector3(0,1,0), targetRot);
                     
@@ -2254,9 +2503,49 @@
                     if (camera.position.distanceTo(targetCamPos) > 100 || camera.position.lengthSq() < 1) {
                         camera.position.copy(targetCamPos);
                     } else {
-                        camera.position.lerp(targetCamPos, 0.15);
+                        camera.position.lerp(targetCamPos, 1 - Math.pow(0.85, dtScale));
                     }
                     camera.lookAt(targetLookAt);
+                }
+
+                // Reusable exhaust flames and drift sparks are attached once per car (including remote racers).
+                let boostVFX = m.getObjectByName('boostVFX');
+                if (!boostVFX) {
+                    boostVFX = new THREE.Group();
+                    boostVFX.name = 'boostVFX';
+                    const flameGeo = new THREE.ConeGeometry(1.35, 8, 8);
+                    const flameMat = new THREE.MeshBasicMaterial({ color: 0x37eaff, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending });
+                    [-2.6, 2.6].forEach(x => {
+                        const flame = new THREE.Mesh(flameGeo, flameMat);
+                        flame.rotation.x = -Math.PI / 2;
+                        flame.position.set(x, 3.2, -10.8);
+                        flame.name = 'exhaustFlame';
+                        boostVFX.add(flame);
+                    });
+                    const sparkGeo = new THREE.SphereGeometry(0.8, 6, 5);
+                    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.9 });
+                    [[-6, 0, -7], [6, 0, -7], [-6, 0, 5], [6, 0, 5]].forEach(pos => {
+                        const spark = new THREE.Mesh(sparkGeo, sparkMat);
+                        spark.position.set(pos[0], pos[1] + 1.1, pos[2]);
+                        spark.name = 'driftSpark';
+                        boostVFX.add(spark);
+                    });
+                    m.add(boostVFX);
+                }
+                const localBoostActive = p.id === myId && (now < physics.boostEndTime || now < physics.rocketEndTime);
+                const localDriftActive = p.id === myId && physics.isDrifting;
+                boostVFX.visible = localBoostActive || localDriftActive;
+                if (boostVFX.visible) {
+                    boostVFX.children.forEach((fx, fxIndex) => {
+                        if (fx.name === 'exhaustFlame') {
+                            fx.visible = localBoostActive;
+                            const pulse = 0.82 + Math.sin(now * 0.035 + fxIndex) * 0.18;
+                            fx.scale.set(1, pulse * (now < physics.rocketEndTime ? 1.5 : 1), 1);
+                        } else {
+                            fx.visible = localDriftActive;
+                            fx.scale.setScalar(0.6 + ((now / 70 + fxIndex) % 3) * 0.25);
+                        }
+                    });
                 }
 
                 // Blink if zapped
@@ -2276,46 +2565,34 @@
                 specUI.classList.add('hidden');
             }
 
-            // Draw traps
-            // Rebuild trap meshes (inefficient but simple for small counts)
-            trapMeshes.forEach(t => scene.remove(t));
-            trapMeshes = [];
-            const bananaGeo = new THREE.ConeGeometry(4, 8, 6);
-            const bananaMat = new THREE.MeshLambertMaterial({color: 0xeab308}); // yellow
-            const bombGeo = new THREE.SphereGeometry(6, 16, 16);
-            const bombMat = new THREE.MeshLambertMaterial({color: 0x111111}); // black
-            const oilGeo = new THREE.CylinderGeometry(14, 14, 0.5, 16);
-            const oilMat = new THREE.MeshLambertMaterial({color: 0x111111}); // black puddle
-            const iceGeo = new THREE.BoxGeometry(10, 10, 10);
-            const iceMat = new THREE.MeshLambertMaterial({color: 0x93c5fd, transparent: true, opacity: 0.8});
-            const wallGeo = new THREE.BoxGeometry(24, 12, 6);
-            const wallMat = new THREE.MeshLambertMaterial({color: 0xb91c1c}); // brick red
-            
+            // Draw traps using cached Three.js objects; no geometry/material is created in the render loop.
+            const liveTrapKeys = new Set();
             Object.values(gameState.players).forEach(p => {
-                if(p.traps) {
-                    p.traps.forEach(trap => {
-                        let tm;
-                        if (trap.type === 'bomb') {
-                            tm = new THREE.Mesh(bombGeo, bombMat);
-                            tm.position.set(trap.x, 4, trap.z);
-                        } else if (trap.type === 'oil') {
-                            tm = new THREE.Mesh(oilGeo, oilMat);
-                            tm.position.set(trap.x, 0.5, trap.z);
-                        } else if (trap.type === 'ice') {
-                            tm = new THREE.Mesh(iceGeo, iceMat);
-                            tm.position.set(trap.x, 5, trap.z);
-                        } else if (trap.type === 'wall') {
-                            tm = new THREE.Mesh(wallGeo, wallMat);
-                            tm.position.set(trap.x, 6, trap.z);
-                            tm.rotation.y = trap.rot || 0;
-                        } else {
-                            tm = new THREE.Mesh(bananaGeo, bananaMat);
-                            tm.position.set(trap.x, 2, trap.z);
-                            tm.rotation.x = Math.PI/2;
-                        }
-                        scene.add(tm);
-                        trapMeshes.push(tm);
-                    });
+                if (!p.traps) return;
+                p.traps.forEach(trap => {
+                    const key = String(p.id) + ':' + String(trap.id);
+                    liveTrapKeys.add(key);
+                    let visual = trapVisuals.get(key);
+                    if (!visual) {
+                        visual = createTrapVisual(trap.type || 'banana');
+                        trapVisuals.set(key, visual);
+                        scene.add(visual);
+                    }
+                    visual.position.set(trap.x, 0, trap.z);
+                    if (trap.type === 'wall') visual.rotation.y = trap.rot || 0;
+                    else if (trap.type === 'banana') visual.rotation.y = ((trap.id || 0) % 628) / 100;
+                    if (visual.userData.trapType === 'bomb') {
+                        const pulse = 1 + Math.sin(now * 0.012) * 0.045;
+                        visual.scale.setScalar(pulse);
+                    } else if (visual.userData.trapType === 'ice') {
+                        visual.rotation.y += 0.004 * dtScale;
+                    }
+                });
+            });
+            trapVisuals.forEach((visual, key) => {
+                if (!liveTrapKeys.has(key)) {
+                    scene.remove(visual);
+                    trapVisuals.delete(key);
                 }
             });
 
@@ -2450,6 +2727,8 @@
 
             document.getElementById('lapDisplay').textContent = Math.min(myState.lap, 3);
             document.getElementById('itemBox').textContent = physics.item || '';
+            const itemLabel = document.getElementById('itemLabel');
+            if (itemLabel) itemLabel.textContent = physics.item ? (ITEM_NAMES[physics.item] || 'POWER UP') : 'NO ITEM';
             
             if(gameState.status === 'racing' && !myState.finished) {
                 const elapsed = Date.now() - gameState.startTime;
@@ -2572,6 +2851,7 @@
             if (e.key === 'ArrowDown' || e.key === 's') keys.s = true;
             if (e.key === 'ArrowLeft' || e.key === 'a') keys.a = true;
             if (e.key === 'ArrowRight' || e.key === 'd') keys.d = true;
+            if (e.key === 'Shift') keys.shift = true;
             if (e.key === ' ' && !keys.space) { 
                 keys.space = true; 
                 if (spectatingId) {
@@ -2589,6 +2869,7 @@
             if (e.key === 'ArrowLeft' || e.key === 'a') keys.a = false;
             if (e.key === 'ArrowRight' || e.key === 'd') keys.d = false;
             if (e.key === ' ') keys.space = false;
+            if (e.key === 'Shift') keys.shift = false;
         });
 
         // Mobile Controls
@@ -2609,6 +2890,7 @@
         bindTouch('btnLeft', 'a');
         bindTouch('btnRight', 'd');
         bindTouch('btnItem', 'space');
+        bindTouch('btnDrift', 'shift');
 
         // Init
         init3D();
