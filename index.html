@@ -545,59 +545,87 @@
         }
 
         function checkEnvironment() {
-            try {
-                // Test if WebSockets are allowed in this environment to prevent Global SecurityError crash
-                let ws = new WebSocket('wss://0.peerjs.com:443/');
-                ws.close();
-                return true;
-            } catch(e) {
-                console.warn("WebSocket blocked, using Virtual Network Fallback.");
-                return false;
+            // Do not probe WebSocket by opening and immediately closing a socket.
+            // That only tests whether the constructor exists, not whether the server is reachable.
+            const supported =
+                typeof window.WebSocket === 'function' &&
+                typeof window.RTCPeerConnection === 'function' &&
+                typeof Peer !== 'undefined';
+
+            if (!supported) {
+                console.warn('[APEX KART] WebRTC/PeerJS is unavailable; using same-browser tab fallback.');
             }
+            return supported;
         }
 
-        // Standard free STUN servers to drastically improve P2P connection success rates
-        const peerConfig = {
-            config: {
-                'iceServers': [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' },
-                    { urls: 'stun:stun2.l.google.com:19302' }
-                ]
-            }
-        };
+        function setConnectionStatus(message) {
+            const status = document.getElementById('connectionStatus');
+            if (status) status.textContent = message || '';
+        }
+
+        function describePeerError(err) {
+            const type = err && err.type ? err.type : 'unknown';
+            const messages = {
+                'peer-unavailable': '방 ID를 찾을 수 없습니다. HOST 화면의 ROOM ID를 다시 확인하세요.',
+                'network': '매칭 서버 연결에 실패했습니다. 네트워크 또는 방화벽을 확인하세요.',
+                'server-error': 'PeerJS 매칭 서버 오류가 발생했습니다. 잠시 후 다시 시도하세요.',
+                'socket-error': '매칭 서버 소켓 연결에 실패했습니다. VPN 또는 네트워크 설정을 확인하세요.',
+                'socket-closed': '매칭 서버 연결이 종료되었습니다. 다시 시도하세요.',
+                'unavailable-id': '이 방 ID는 이미 사용 중입니다. HOST GAME을 다시 눌러 새 방을 만드세요.',
+                'invalid-id': '방 ID 형식이 올바르지 않습니다. ROOM ID를 다시 입력하세요.',
+                'browser-incompatible': '현재 브라우저에서 WebRTC를 사용할 수 없습니다.',
+                'webrtc': 'P2P 연결 협상에 실패했습니다. 두 기기의 네트워크가 P2P 연결을 허용하는지 확인하세요.',
+                'ssl-unavailable': '보안 연결을 만들 수 없습니다. HTTPS 주소에서 다시 실행하세요.'
+            };
+            return messages[type] || ('연결 오류: ' + type + (err && err.message ? ' · ' + err.message : ''));
+        }
+
+        // PeerJS 1.5.2's built-in ICE configuration includes both STUN and TURN.
+        // We intentionally do not override its config: replacing it with STUN-only
+        // servers prevents peers behind restrictive NATs from using a relay.
+        const peerConfig = { debug: 2 };
 
         function initPeerAsHost() {
+            setConnectionStatus('방을 만들고 매칭 서버에 연결하는 중...');
             const roomId = generateShortId();
-            
-            if (checkEnvironment()) {
-                peer = new Peer(roomId, peerConfig);
-            } else {
-                usingFallback = true;
+            usingFallback = !checkEnvironment();
+
+            if (usingFallback) {
                 peer = new VirtualPeer(roomId);
-                document.getElementById('connectionStatus').innerHTML = "Running in Sandbox.<br>Open game in another tab to join!";
+                setConnectionStatus('로컬 탭 모드: 같은 브라우저의 다른 탭에서만 참가할 수 있습니다.');
+            } else {
+                peer = new Peer(roomId, peerConfig);
             }
-            
+
+            let peerOpened = false;
+            const openTimer = setTimeout(() => {
+                if (!peerOpened) {
+                    setConnectionStatus('매칭 서버 응답이 없습니다. 새로고침 후 다시 시도하세요.');
+                }
+            }, 15000);
+
             peer.on('open', (id) => {
+                peerOpened = true;
+                clearTimeout(openTimer);
                 isHost = true;
                 myId = id;
-                myName = document.getElementById('playerNameInput').value || 'Host';
+                myName = document.getElementById('playerNameInput').value.trim() || 'Host';
                 addPlayerToState(myId, myName, true);
-                
+
                 showUI('lobby');
                 document.getElementById('displayRoomId').textContent = id;
-                if(!usingFallback) document.getElementById('connectionStatus').textContent = "";
+                if (!usingFallback) setConnectionStatus('');
             });
 
             peer.on('connection', (conn) => {
                 connections[conn.peer] = conn;
-                
+
                 conn.on('data', (data) => {
                     handleDataFromClient(conn.peer, data);
                 });
-                
+
                 conn.on('open', () => {
-                    // Send initial full state to new client
+                    // Send initial full state to new client.
                     conn.send({ type: 'fullState', state: gameState });
                 });
 
@@ -606,29 +634,53 @@
                     delete connections[conn.peer];
                     broadcastState();
                 });
+
+                conn.on('error', (err) => {
+                    console.error('[APEX KART] Host data connection error:', err);
+                });
             });
 
             peer.on('error', (err) => {
-                document.getElementById('connectionStatus').textContent = "Error: " + err.type;
-                console.error(err);
+                clearTimeout(openTimer);
+                setConnectionStatus(describePeerError(err));
+                console.error('[APEX KART] Host PeerJS error:', err);
             });
         }
 
         function initPeerAsClient(hostId) {
-            if (checkEnvironment()) {
-                peer = new Peer(undefined, peerConfig);
-            } else {
-                usingFallback = true;
-                peer = new VirtualPeer();
-                document.getElementById('connectionStatus').innerHTML = "Running in Sandbox.<br>Connecting via local tabs...";
+            const normalizedHostId = String(hostId || '').trim();
+            if (!normalizedHostId) {
+                setConnectionStatus('HOST가 표시한 ROOM ID를 입력하세요.');
+                return;
             }
-            
+
+            setConnectionStatus('매칭 서버에 연결하는 중...');
+            usingFallback = !checkEnvironment();
+
+            if (usingFallback) {
+                peer = new VirtualPeer();
+                setConnectionStatus('로컬 탭 모드: HOST와 같은 브라우저의 다른 탭에서만 참가할 수 있습니다.');
+            } else {
+                peer = new Peer(undefined, peerConfig);
+            }
+
+            let peerOpened = false;
+            let connectionOpened = false;
+            let connectTimer = null;
+            const peerOpenTimer = setTimeout(() => {
+                if (!peerOpened) {
+                    setConnectionStatus('매칭 서버에 연결하지 못했습니다. 네트워크/VPN을 확인하고 다시 시도하세요.');
+                }
+            }, 15000);
+
             peer.on('open', (id) => {
+                peerOpened = true;
+                clearTimeout(peerOpenTimer);
                 isHost = false;
                 myId = id;
-                myName = document.getElementById('playerNameInput').value || 'Player_' + id.substring(0,3);
-                
-                // Initialize local player state immediately so position properties are not undefined
+                myName = document.getElementById('playerNameInput').value.trim() || 'Player_' + id.substring(0, 3);
+
+                // Initialize local player state immediately so position properties are not undefined.
                 gameState.players[myId] = {
                     id: myId, name: myName,
                     x: 0, y: 0, z: 0, rotationY: 0,
@@ -639,14 +691,23 @@
                     progressTotal: 0
                 };
 
-                hostConnection = peer.connect(hostId);
-                
+                setConnectionStatus('ROOM ID 확인 중: ' + normalizedHostId);
+                hostConnection = peer.connect(normalizedHostId, { reliable: true });
+
+                connectTimer = setTimeout(() => {
+                    if (!connectionOpened) {
+                        setConnectionStatus('HOST에 연결되지 않았습니다. ROOM ID가 맞는지, HOST가 대기 중인지 확인하세요.');
+                    }
+                }, 18000);
+
                 hostConnection.on('open', () => {
-                    // Tell host who we are
+                    connectionOpened = true;
+                    clearTimeout(connectTimer);
+                    // Tell host who we are.
                     hostConnection.send({ type: 'join', id: myId, name: myName });
+                    document.getElementById('displayRoomId').textContent = normalizedHostId;
                     showUI('lobby');
-                    document.getElementById('displayRoomId').textContent = hostId;
-                    if(!usingFallback) document.getElementById('connectionStatus').textContent = "";
+                    if (!usingFallback) setConnectionStatus('');
                 });
 
                 hostConnection.on('data', (data) => {
@@ -654,14 +715,27 @@
                 });
 
                 hostConnection.on('close', () => {
-                    alert("Host disconnected.");
-                    location.reload();
+                    if (connectionOpened) {
+                        alert('HOST와의 연결이 종료되었습니다.');
+                        location.reload();
+                    } else {
+                        clearTimeout(connectTimer);
+                        setConnectionStatus('HOST 연결이 닫혔습니다. ROOM ID를 확인하고 다시 시도하세요.');
+                    }
                 });
-                
+
                 hostConnection.on('error', (err) => {
-                    document.getElementById('connectionStatus').textContent = "Connection Error";
-                    console.error(err);
+                    clearTimeout(connectTimer);
+                    setConnectionStatus(describePeerError(err));
+                    console.error('[APEX KART] Client data connection error:', err);
                 });
+            });
+
+            peer.on('error', (err) => {
+                clearTimeout(peerOpenTimer);
+                if (connectTimer) clearTimeout(connectTimer);
+                setConnectionStatus(describePeerError(err));
+                console.error('[APEX KART] Client PeerJS error:', err);
             });
         }
 
@@ -2445,7 +2519,12 @@
 
         document.getElementById('btnJoin').addEventListener('click', () => {
             const hostId = document.getElementById('joinIdInput').value.trim().toUpperCase();
-            if(hostId) initPeerAsClient(hostId);
+            if (!hostId) {
+                setConnectionStatus('HOST가 표시한 ROOM ID를 입력하세요.');
+                document.getElementById('joinIdInput').focus();
+                return;
+            }
+            initPeerAsClient(hostId);
         });
 
         document.getElementById('displayRoomId').addEventListener('click', (e) => {
