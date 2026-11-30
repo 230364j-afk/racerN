@@ -190,7 +190,7 @@
             background: radial-gradient(ellipse at 50% 8%, rgba(50,120,190,.16), transparent 48%),
                         linear-gradient(180deg, rgba(3,8,17,.06), rgba(3,8,17,.32));
         }
-        #gameCanvas { z-index: 1; filter: saturate(1.08) contrast(1.025); }
+        #gameCanvas { z-index: 1; }
         .ui-layer { z-index: 10; padding: 24px; }
         .panel {
             position: relative;
@@ -203,7 +203,7 @@
             border-radius: 24px;
             background: linear-gradient(145deg, rgba(19,31,49,.94), rgba(7,13,24,.92));
             box-shadow: 0 28px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(5,10,20,.35);
-            backdrop-filter: blur(22px) saturate(145%);
+            backdrop-filter: blur(8px);
         }
         .panel::before {
             content: ''; position: absolute; top: 0; left: 9%; right: 9%; height: 1px;
@@ -296,7 +296,7 @@
             border-radius: 16px !important;
             background: linear-gradient(145deg, rgba(7,16,29,.88), rgba(9,20,36,.68)) !important;
             box-shadow: 0 12px 35px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.07) !important;
-            backdrop-filter: blur(16px);
+            backdrop-filter: blur(7px);
         }
         #lapDisplay { color: var(--apex-cyan) !important; font-family: 'Barlow Condensed',sans-serif; font-size: 28px; font-weight: 900; letter-spacing: .05em; }
         #timeDisplay { font-family: 'Barlow Condensed',sans-serif; font-size: 24px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -332,11 +332,13 @@
             background: rgba(8,18,32,.58);
             color: #e9f4ff; font-family: 'Inter',sans-serif; font-weight: 900;
             box-shadow: 0 8px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12);
-            backdrop-filter: blur(14px);
+            backdrop-filter: blur(6px);
         }
         .action-btn { background: rgba(231,91,73,.36); border-color: rgba(255,135,111,.55); }
         .d-pad:active, .action-btn:active { transform: scale(.94); background: rgba(54,224,208,.28); }
         #flashOverlay { mix-blend-mode: screen; }
+        @media (prefers-reduced-motion: reduce) { #speedLines.active { animation: none; } }
+        @media (max-width: 768px) { .panel, #spectatorUI, .d-pad, .action-btn { backdrop-filter: none !important; } }
         .hidden { display: none !important; }
         @media (max-width: 768px) {
             .ui-layer { padding: 14px; }
@@ -954,14 +956,14 @@
 
             camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 2400);
             
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5));
+            renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.0 : 1.15));
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.12;
             renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.shadowMap.type = THREE.PCFShadowMap;
             document.body.appendChild(renderer.domElement);
             renderer.domElement.id = "gameCanvas";
 
@@ -980,8 +982,8 @@
             dirLight.shadow.camera.top = 400;
             dirLight.shadow.camera.bottom = -400;
             // A 2048 shadow atlas is substantially cheaper than 3072 while retaining crisp kart shadows.
-            dirLight.shadow.mapSize.width = 2048;
-            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
             dirLight.shadow.bias = -0.00018;
             dirLight.shadow.normalBias = 0.025;
             scene.add(dirLight);
@@ -998,7 +1000,7 @@
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5));
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.0 : 1.15));
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
             
@@ -1826,6 +1828,9 @@
         }
 
         function setCarStarPaint(carRoot, playerColor, enabled, now) {
+            const paintKey = enabled ? Math.floor(now / 100) : (playerColor || 0x3b82f6);
+            if (carRoot.userData._paintKey === paintKey) return;
+            carRoot.userData._paintKey = paintKey;
             const materials = carRoot.userData.bodyPaintMaterials || [];
             const hue = (now % 1000) / 1000;
             materials.forEach((mat) => {
@@ -2344,8 +2349,17 @@
 
         let lastRenderStamp = 0;
         let smoothedFrameMs = 16.7;
-        let activePixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5);
+        let activePixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.0 : 1.15);
         let lastQualityTune = 0;
+
+        const _tmpPlayerPos = new THREE.Vector3();
+        const _tmpTrackDir = new THREE.Vector3();
+        const _tmpCarDir = new THREE.Vector3();
+        const _tmpCamOffset = new THREE.Vector3();
+        const _tmpCamAxis = new THREE.Vector3(0, 1, 0);
+        const _tmpCamTarget = new THREE.Vector3();
+        const _tmpLookTarget = new THREE.Vector3();
+        let _trapFrame = 0;
 
         function render3D() {
             const frameStamp = performance.now();
@@ -2355,11 +2369,11 @@
             smoothedFrameMs = smoothedFrameMs * 0.94 + frameMs * 0.06;
 
             // Adaptive render resolution: reduce pixel cost on slower devices, recover gradually when stable.
-            if (frameStamp - lastQualityTune > 3500) {
+            if (frameStamp - lastQualityTune > 1800) {
                 const maxRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.5);
                 let nextRatio = activePixelRatio;
-                if (smoothedFrameMs > 23.5) nextRatio = Math.max(1, activePixelRatio - 0.15);
-                else if (smoothedFrameMs < 15.8) nextRatio = Math.min(maxRatio, activePixelRatio + 0.05);
+                if (smoothedFrameMs > 19.5) nextRatio = Math.max(0.75, activePixelRatio - 0.12);
+                else if (smoothedFrameMs < 15.5) nextRatio = Math.min(maxRatio, activePixelRatio + 0.025);
                 if (Math.abs(nextRatio - activePixelRatio) > 0.01) {
                     activePixelRatio = nextRatio;
                     renderer.setPixelRatio(activePixelRatio);
@@ -2436,11 +2450,11 @@
                 // Check driving direction against track tangent
                 const nextPointIdx = myState.cp % checkpoints.length;
                 const prevPointIdx = (myState.cp - 1 + checkpoints.length) % checkpoints.length;
-                const trackDir = checkpoints[nextPointIdx].clone().sub(checkpoints[prevPointIdx]).normalize();
-                const carDir = new THREE.Vector3(Math.sin(myState.rotationY), 0, Math.cos(myState.rotationY));
+                _tmpTrackDir.copy(checkpoints[nextPointIdx]).sub(checkpoints[prevPointIdx]).normalize();
+                _tmpCarDir.set(Math.sin(myState.rotationY), 0, Math.cos(myState.rotationY));
                 
                 // Dot product < -0.2 means pointing backwards
-                if (carDir.dot(trackDir) < -0.2 && Math.abs(physics.speed) > 0.2) {
+                if (_tmpCarDir.dot(_tmpTrackDir) < -0.2 && Math.abs(physics.speed) > 0.2) {
                     wrongWayEl.classList.remove('hidden');
                 } else {
                     wrongWayEl.classList.add('hidden');
@@ -2465,7 +2479,8 @@
                     m.rotation.y = p.rotationY;
                 } else {
                     // Simple LERP for remote
-                    m.position.lerp(new THREE.Vector3(p.x, 1, p.z), 1 - Math.pow(0.7, dtScale));
+                    _tmpPlayerPos.set(p.x, 1, p.z);
+                    m.position.lerp(_tmpPlayerPos, 1 - Math.pow(0.7, dtScale));
                     
                     // Rotation LERP (handle wrap)
                     let diff = p.rotationY - m.rotation.y;
@@ -2492,20 +2507,19 @@
                 // Camera Follow Target (내 차 또는 관전 대상 차)
                 if(p.id === camTargetId) {
                     const playerSpeedRatio = p.id === myId ? Math.min(1.2, Math.abs(physics.speed) / physics.maxSpeed) : 0.35;
-                    const camOffset = new THREE.Vector3(0, 26 + playerSpeedRatio * 3, -48 - playerSpeedRatio * 12); // Speed-sensitive chase camera
-                    let targetRot = (p.id === myId) ? p.rotationY : m.rotation.y;
-                    camOffset.applyAxisAngle(new THREE.Vector3(0,1,0), targetRot);
-                    
-                    const targetCamPos = m.position.clone().add(camOffset);
-                    const targetLookAt = m.position.clone().add(new THREE.Vector3(0, 4, 0));
+                    _tmpCamOffset.set(0, 26 + playerSpeedRatio * 3, -48 - playerSpeedRatio * 12); // Reused chase-camera vector
+                    const targetRot = (p.id === myId) ? p.rotationY : m.rotation.y;
+                    _tmpCamOffset.applyAxisAngle(_tmpCamAxis, targetRot);
+                    _tmpCamTarget.copy(m.position).add(_tmpCamOffset);
+                    _tmpLookTarget.copy(m.position).y += 4;
 
                     // Instant snap if camera is uninitialized or far away (prevents looking from bottom floor)
-                    if (camera.position.distanceTo(targetCamPos) > 100 || camera.position.lengthSq() < 1) {
-                        camera.position.copy(targetCamPos);
+                    if (camera.position.distanceTo(_tmpCamTarget) > 100 || camera.position.lengthSq() < 1) {
+                        camera.position.copy(_tmpCamTarget);
                     } else {
-                        camera.position.lerp(targetCamPos, 1 - Math.pow(0.85, dtScale));
+                        camera.position.lerp(_tmpCamTarget, 1 - Math.pow(0.85, dtScale));
                     }
-                    camera.lookAt(targetLookAt);
+                    camera.lookAt(_tmpLookTarget);
                 }
 
                 // Reusable exhaust flames and drift sparks are attached once per car (including remote racers).
@@ -2566,18 +2580,21 @@
             }
 
             // Draw traps using cached Three.js objects; no geometry/material is created in the render loop.
-            const liveTrapKeys = new Set();
-            Object.values(gameState.players).forEach(p => {
-                if (!p.traps) return;
-                p.traps.forEach(trap => {
-                    const key = String(p.id) + ':' + String(trap.id);
-                    liveTrapKeys.add(key);
+            const trapFrame = ++_trapFrame;
+            for (const pid in gameState.players) {
+                const p = gameState.players[pid];
+                if (!p.traps) continue;
+                for (let ti = 0; ti < p.traps.length; ti++) {
+                    const trap = p.traps[ti];
+                    const key = pid + ':' + trap.id;
                     let visual = trapVisuals.get(key);
                     if (!visual) {
                         visual = createTrapVisual(trap.type || 'banana');
+                        visual.userData.trapKey = key;
                         trapVisuals.set(key, visual);
                         scene.add(visual);
                     }
+                    visual.userData.lastSeenFrame = trapFrame;
                     visual.position.set(trap.x, 0, trap.z);
                     if (trap.type === 'wall') visual.rotation.y = trap.rot || 0;
                     else if (trap.type === 'banana') visual.rotation.y = ((trap.id || 0) % 628) / 100;
@@ -2587,14 +2604,14 @@
                     } else if (visual.userData.trapType === 'ice') {
                         visual.rotation.y += 0.004 * dtScale;
                     }
-                });
-            });
-            trapVisuals.forEach((visual, key) => {
-                if (!liveTrapKeys.has(key)) {
+                }
+            }
+            for (const [key, visual] of trapVisuals) {
+                if (visual.userData.lastSeenFrame !== trapFrame) {
                     scene.remove(visual);
                     trapVisuals.delete(key);
                 }
-            });
+            }
 
             renderer.render(scene, camera);
             requestAnimationFrame(render3D);
